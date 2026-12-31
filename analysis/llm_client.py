@@ -34,14 +34,31 @@ class LLMClient:
     def __repr__(self) -> str:
         return f"LLMClient(base_url={self.base_url!r}, model={self.model!r})"
 
-    def chat_json(self, system: str, user: str, max_tokens: int = 1400) -> dict:
+    def chat_json(self, system: str, user: str, max_tokens: int = 4096, attempts: int = 2) -> dict:
+        """Ask for a JSON object. Retries once on a provider-side JSON failure (HTTP 400)."""
+        last: LLMError | None = None
+        for _ in range(max(1, attempts)):
+            try:
+                return self._chat_json_once(system, user, max_tokens)
+            except LLMError as exc:
+                last = exc
+                if "HTTP 400" not in str(exc) and "JSON" not in str(exc):
+                    break  # network / auth / quota errors will not improve on retry
+        assert last is not None
+        raise last
+
+    def _chat_json_once(self, system: str, user: str, max_tokens: int) -> dict:
         payload = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0.2,
+            # Reasoning models (e.g. gpt-oss) spend part of this budget on hidden reasoning;
+            # too small a budget truncates the JSON answer.
             "max_tokens": max_tokens,
             "response_format": {"type": "json_object"},
         }
+        if "gpt-oss" in self.model.lower():
+            payload["reasoning_effort"] = "low"
         try:
             resp = self._http.post(
                 f"{self.base_url}/chat/completions",
