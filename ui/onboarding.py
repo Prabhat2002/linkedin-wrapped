@@ -6,12 +6,9 @@ from datetime import date
 import streamlit as st
 
 from analysis.report_orchestrator import CATEGORY_MODULES, ReportConfig
-from auth.linkedin_oauth import API_LIMITATIONS, STATE_STORE, OAuthError, build_authorization_url
 from config.settings import Settings
 from connectors.data_normalizer import Dataset, combine_datasets
-from connectors.demo_data import build_demo_dataset
-from connectors.linkedin_export import ExportError, parse_export
-from ui.components import demo_banner, pill
+from ui.components import demo_banner
 from utils.helpers import first_name
 from utils.privacy import AI_FACTS_CONSENT, AI_SNIPPET_CONSENT
 from utils.validators import (PERIOD_KINDS, PERIOD_LABELS, ValidationError, clean_instruction, resolve_period,
@@ -37,84 +34,6 @@ def active_dataset() -> Dataset | None:
     ds = combine_datasets(*parts) if len(parts) > 1 else parts[0]
     st.session_state["_ds_cache"] = (key, ds)
     return ds
-
-
-# ----------------------------------------------------------------------------- connect
-def render_connect(settings: Settings) -> None:
-    st.markdown("## Connect your data")
-    st.caption("Add one or both sources, then continue. Nothing is stored beyond this browser session.")
-    tab_up, tab_oauth, tab_demo = st.tabs(["Upload LinkedIn export", "Sign in with LinkedIn", "Try the demo"])
-
-    with tab_up:
-        st.markdown(EXPORT_HOWTO)
-        files = st.file_uploader("Upload the ZIP (or individual CSV files)", type=["zip", "csv"],
-                                 accept_multiple_files=True, key="export_files")
-        owner = st.text_input("Your name as it appears in LinkedIn messages (optional - auto-detected if blank)",
-                              key="owner_name_input", max_chars=120)
-        if st.button("Read my export", disabled=not files, type="primary"):
-            try:
-                payload = []
-                for f in files:
-                    data = f.getvalue()
-                    validate_upload_size(len(data), settings.max_upload_mb)
-                    payload.append((f.name, data))
-                with st.spinner("Reading your export..."):
-                    ds, rep = parse_export(payload, owner_name=owner, max_total_mb=settings.max_zip_uncompressed_mb)
-                st.session_state["ds_export"] = ds
-                st.session_state.pop("ds_demo", None)
-                st.session_state["parse_report"] = rep
-                st.session_state.pop("_ds_cache", None)
-            except (ExportError, ValidationError) as exc:
-                st.error(str(exc))
-        rep = st.session_state.get("parse_report")
-        if rep and st.session_state.get("ds_export") is not None:
-            st.success("Export loaded: " + ", ".join(f"{t} ({n:,})" for t, n in rep.recognised.items()))
-            if rep.ignored:
-                st.caption(f"Ignored {len(rep.ignored)} unrelated file(s).")
-            for w in rep.warnings:
-                st.caption(f"Note: {w}")
-
-    with tab_oauth:
-        st.markdown(API_LIMITATIONS)
-        if not settings.oauth_configured:
-            st.info("LinkedIn sign-in is not configured on this deployment (the app owner has not added LinkedIn "
-                    "credentials yet). Use the export upload or the demo.")
-        else:
-            if st.button("Sign in with LinkedIn", key="oauth_prepare"):
-                try:
-                    st.session_state["oauth_url"] = build_authorization_url(settings, STATE_STORE.create())
-                except OAuthError as exc:
-                    st.error(str(exc))
-            url = st.session_state.get("oauth_url")
-            if url:
-                from html import escape
-                st.markdown(f'<a class="lw-btn" href="{escape(url)}" target="_self">Continue to LinkedIn &rarr;</a>',
-                            unsafe_allow_html=True)
-                st.caption("You will leave this page and return here. For combined mode, sign in first, then upload your export.")
-        api = st.session_state.get("ds_api")
-        if api is not None:
-            st.success(f"Signed in as {api.display_name}.")
-
-    with tab_demo:
-        st.markdown("Preview the whole experience with **synthetic, fictional data** (no real person).")
-        if st.button("Load demo data"):
-            st.session_state["ds_demo"] = build_demo_dataset(date.today())
-            st.session_state.pop("ds_export", None)
-            st.session_state.pop("_ds_cache", None)
-        if st.session_state.get("ds_demo") is not None:
-            st.success("Demo data loaded.")
-
-    ds = active_dataset()
-    st.divider()
-    sources = ds.sources if ds else []
-    st.markdown("**Loaded:** " + (" ".join(pill(s, True) for s in sources) if sources else "nothing yet"), unsafe_allow_html=True)
-    cols = st.columns([1, 1, 4])
-    if cols[0].button("Continue", type="primary", disabled=ds is None):
-        st.session_state["stage"] = "options"
-        st.rerun()
-    if cols[1].button("Back"):
-        st.session_state["stage"] = "landing"
-        st.rerun()
 
 
 # ----------------------------------------------------------------------------- options

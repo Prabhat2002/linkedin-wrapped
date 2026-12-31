@@ -12,7 +12,8 @@ from connectors.linkedin_api import fetch_photo, profile_to_dataset
 from ui.components import inject_css
 from ui.dashboard import create_report, render_dashboard
 from ui.landing import render_landing
-from ui.onboarding import active_dataset, render_connect, render_options
+from ui.connect import render_connect
+from ui.onboarding import active_dataset, render_options
 from utils.privacy import PRIVACY_NOTICE, delete_session_data, get_logger
 
 log = get_logger()
