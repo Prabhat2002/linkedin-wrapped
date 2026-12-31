@@ -1,0 +1,31 @@
+# Secrets & local config
+.streamlit/secrets.toml
+.env
+.env.*
+*.pem
+
+# Personal data - never commit LinkedIn exports or generated reports
+*.zip
+Connections.csv
+messages.csv
+Shares.csv
+linkedin_wrapped_*.pdf
+linkedin_wrapped_*.png
+out/
+exports/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
