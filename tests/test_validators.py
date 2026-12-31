@@ -29,7 +29,7 @@ def test_calendar_year_out_of_range(year):
 def test_rolling_windows():
     assert resolve_period("last_30", today=TODAY).start == date(2026, 12, 2)
     assert resolve_period("last_90", today=TODAY).start == date(2026, 10, 3)
-    assert resolve_period("last_6_months", today=TODAY).start == date(2026, 7, 1)
+    assert resolve_period("last_180", today=TODAY).start == date(2026, 7, 5)
 
 
 def test_all_time_is_unbounded():

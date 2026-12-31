@@ -49,6 +49,8 @@ class Settings:
     llm_timeout: int
     max_upload_mb: int
     max_zip_uncompressed_mb: int
+    local_mode: bool = False
+    local_profile: str = ""
 
     @property
     def oauth_configured(self) -> bool:
@@ -81,4 +83,7 @@ def get_settings() -> Settings:
         llm_timeout=_int("LLM_TIMEOUT", 45),
         max_upload_mb=_int("MAX_UPLOAD_MB", 200),
         max_zip_uncompressed_mb=_int("MAX_ZIP_UNCOMPRESSED_MB", 600),
+        # Local mode: the app may open Chrome on THIS computer to read your own inbox (never on a server).
+        local_mode=_get("LINKEDIN_RECAP_LOCAL") == "1",
+        local_profile=_get("LINKEDIN_RECAP_PROFILE"),
     )

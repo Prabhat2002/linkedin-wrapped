@@ -38,6 +38,26 @@ def test_confirmation_requires_submission():
     assert info["state"] == "promised"
 
 
+@pytest.mark.parametrize("reply,state", [
+    ("referred", "submitted"),
+    ("i will refer you tomorrow referred", "submitted"),
+    ("referring you now", "submitted"),
+    ("referring you bhai", "submitted"),
+    ("referring you in two mins", "submitted"),
+    ("refer kar diya bhai", "submitted"),
+    ("sure i will refer you", "promised"),
+    ("i will refer you tomorrow", "promised"),
+    ("sorry i forgot to refer", "promised"),
+    ("this role is not referrable", "declined"),
+    ("jobs of this type are not eligible to refer in my system", "declined"),
+    ("i can only refer if there is any opening", "redirected"),
+    ("you will not be referred by me", "other_replied"),
+])
+def test_casual_phrasing_is_classified(reply, state):
+    turns = [("in", "Hi, can you refer me? Job ID 12345"), ("out", reply)]
+    assert classify_thread(turns)["state"] == state
+
+
 def test_non_referral_conversation_ignored():
     assert classify_thread([("in", "Loved your post!"), ("out", "Thanks")]) is None
 

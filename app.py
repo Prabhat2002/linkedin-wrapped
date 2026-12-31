@@ -14,6 +14,7 @@ from ui.dashboard import create_report, render_dashboard
 from ui.landing import render_landing
 from ui.onboarding import render_options
 from ui.session import active_dataset
+from ui.local_login import forget_login
 from utils.privacy import PRIVACY_NOTICE, delete_session_data, get_logger
 
 log = get_logger()
@@ -60,6 +61,10 @@ def sidebar() -> None:
         with st.expander("Privacy notice"):
             st.markdown(PRIVACY_NOTICE)
         if st.button("Delete my data now", help="Clears everything this app holds for your session."):
+            delete_session_data(ss)
+            st.rerun()
+        if settings.local_mode and st.button("Forget my LinkedIn login on this computer"):
+            forget_login(settings)
             delete_session_data(ss)
             st.rerun()
         if ss.get("stage") not in ("landing",):

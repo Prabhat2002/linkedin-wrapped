@@ -23,23 +23,30 @@ REQUEST_RE = re.compile(r"refer(?:ral|\s+me|red)|\breferr?al\b|job\s*id|requisit
 SUBMITTED_RE = re.compile(
     r"(?:i\s*(?:have|'ve)\s*(?:referred|submitted|raised|done)|have referred you|referred you|"
     r"referral\s*(?:has been\s*|is\s*)?(?:submitted|done|raised|placed|completed)|"
-    r"submitted\s+(?:the|your)\s+referral|done\W+(?:i\s+have\s+)?referred)", I)
+    r"submitted\s+(?:the|your)\s+referral|done\W+(?:i\s+have\s+)?referred|"
+    # Casual phrasing: a bare "referred", "referring you now / bhai / in two mins".
+    r"(?<!not )(?<!be )(?<!get )(?<!to )(?<!un)\breferred\b(?!\s+(?:by|from|to)\b)|"
+    r"\breferring\s+(?:you|u)\s+(?:now|bhai|bro|right\s+now|in\s+\w+\s+min\w*|today)|"
+    r"\bi(?:'m|\s+am)\s+referring\s+(?:you|u)\b|"
+    r"\brefer(?:red)?\s+(?:kar\s+diya|kr\s+diya|ho\s+gaya)\b)", I)
 CONFIRMED_RE = re.compile(
     r"(?:(?:got|received|came|have)\s+(?:the\s+)?(?:confirmation|acknowledg\w+)|"
     r"confirmation\s+(?:email|mail)|referral\s+(?:id|confirmation|confirmed)|"
     r"(?:portal|system)\s+(?:shows|confirmed|confirms|reflects))", I)
 DECLINE_RE = re.compile(
     r"(?:unable to refer|not able to refer|can'?t refer|cannot refer|not eligible|no longer (?:open|available)|"
-    r"not possible to refer|sorry,? i (?:can'?t|cannot|am unable))", I)
+    r"not possible to refer|sorry,? i (?:can'?t|cannot|am unable)|not\s+(?:a\s+)?referr?able|"
+    r"not\s+eligible\s+to\s+refer|not\s+able\s+to\s+refer)", I)
 PROMISE_RE = re.compile(
     r"(?:will\s+(?:do|refer|check|share|submit|raise|get back|try)|let me\s+(?:check|see|refer|look|get)|"
-    r"i['\u2019]?ll\s+(?:refer|check|submit|raise|do)|i\s+will\s+(?:refer|check|submit|raise|do))", I)
+    r"i['\u2019]?ll\s+(?:refer|check|submit|raise|do)|i\s+will\s+(?:refer|check|submit|raise|do)|"
+    r"forgot\s+to\s+refer|will\s+refer\s+(?:you|u)|\brefer\s+(?:you|u)\s+(?:tomorrow|today|later|soon))", I)
 INFO_RE = re.compile(
     r"(?:(?:share|send|provide)\b.{0,40}\b(?:resume|cv|job\s*id|profile|details)|"
     r"need\b.{0,30}\b(?:job\s*id|resume|cv))", I)
 REDIRECT_RE = re.compile(
     r"(?:apply\s+(?:directly|through|via|on)|careers?\s+(?:site|page|portal)|not\s+open\s+for\s+referral|"
-    r"not\s+(?:a\s+)?referr?able)", I)
+    r"not\s+(?:a\s+)?referr?able|only\s+refer\s+if|if\s+there\s+is\s+any\s+opening)", I)
 JOB_ID_RE = re.compile(r"\b(?:REF|JR|REQ|JOB)[-_]?\d{3,}\b|job\s*id\s*[:#-]?\s*([A-Z0-9-]{4,})", I)
 
 STATE_ORDER = ["confirmed", "submitted", "declined", "promised", "redirected", "awaiting_info",

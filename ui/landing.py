@@ -10,6 +10,7 @@ from auth.linkedin_oauth import STATE_STORE, OAuthError, build_authorization_url
 from config.settings import APP_NAME, TAGLINE, Settings
 from connectors.demo_data import build_demo_dataset
 from ui.components import card
+from ui.local_login import LocalReadError, identity_dataset, run_reader
 from utils.privacy import PRIVACY_NOTICE
 
 URL_MAX_AGE = 480  # seconds; OAuth state lives 10 min server-side
@@ -51,7 +52,24 @@ def render_landing(settings: Settings) -> None:
 
     ok = st.checkbox("I will only analyse **my own** LinkedIn data and have read the privacy notice. "
                      "I understand this is an unofficial tool.", key="consent_privacy")
-    if settings.oauth_configured:
+    if settings.local_mode:
+        if st.button("Login on LinkedIn", type="primary", disabled=not ok, key="local_login"):
+            with st.status("Opening Chrome - please log in to LinkedIn there...", expanded=True) as status:
+                try:
+                    result = run_reader(settings, login_only=True, on_progress=lambda m: status.write(m))
+                except LocalReadError as exc:
+                    status.update(label="Login failed", state="error")
+                    st.error(str(exc))
+                else:
+                    st.session_state["ds_api"] = identity_dataset(result.get("identity", {}))
+                    st.session_state.pop("_ds_cache", None)
+                    st.session_state["local_ready"] = True
+                    status.update(label="Logged in", state="complete")
+                    st.session_state["stage"] = "options"
+                    st.rerun()
+        st.caption("A Chrome window opens on this computer. You log in there yourself - your password never reaches this "
+                   "app. Messages are only read (never sent or changed) and stay on this computer.")
+    elif settings.oauth_configured:
         if ok:
             url = _auth_url(settings)
             if url:  # target=_top so the redirect leaves any embedding frame

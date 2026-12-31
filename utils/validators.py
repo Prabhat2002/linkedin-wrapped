@@ -4,15 +4,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-import pandas as pd
-
 from config.settings import EARLIEST_YEAR
 
 PERIOD_LABELS = {
     "calendar_year": "Calendar year",
     "last_30": "Last 30 days",
     "last_90": "Last 90 days",
-    "last_6_months": "Last 6 months",
+    "last_180": "Last 180 days",
     "custom": "Custom range",
     "all_time": "Entire history",
 }
@@ -55,9 +53,8 @@ def resolve_period(
         return DateRange(today - timedelta(days=29), today, "Last 30 days")
     if kind == "last_90":
         return DateRange(today - timedelta(days=89), today, "Last 90 days")
-    if kind == "last_6_months":
-        start = (pd.Timestamp(today) - pd.DateOffset(months=6) + pd.Timedelta(days=1)).date()
-        return DateRange(start, today, "Last 6 months")
+    if kind == "last_180":
+        return DateRange(today - timedelta(days=179), today, "Last 180 days")
     if kind == "all_time":
         return DateRange(None, None, "Entire history")
 

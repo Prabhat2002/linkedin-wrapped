@@ -10,6 +10,7 @@ from config.settings import Settings
 from connectors.data_normalizer import Dataset
 from ui.components import demo_banner
 from ui.connect import render_archive_uploader, unlock_panel
+from ui.local_login import LocalReadError, messages_dataset, run_reader
 from ui.session import active_dataset
 from utils.helpers import first_name
 from utils.privacy import AI_FACTS_CONSENT, AI_SNIPPET_CONSENT
@@ -107,12 +108,30 @@ def render_options(settings: Settings) -> None:
 
     can_run = period is not None and _has_any_data(ds) and (not use_ai or facts_consent)
     if not _has_any_data(ds):
-        st.info("Sign in with LinkedIn (page 1) or add your data archive above to continue.")
+        st.info("Log in with LinkedIn (page 1) or add your data archive above to continue.")
     if use_ai and not facts_consent:
         st.info("Tick the first AI consent box to use AI, or untick 'Let AI write my story'.")
 
     b1, b2, _ = st.columns([1.4, 1, 4])
-    if b1.button("Show my recap", type="primary", disabled=not can_run):
+    if b1.button("Analyse", type="primary", disabled=not can_run):
+        if settings.local_mode and st.session_state.get("local_ready"):
+            since = period.start
+            have = st.session_state.get("local_since", "none")
+            stale = have == "none" or (have is not None and (since is None or since < have))
+            if stale:
+                with st.status("Reading your LinkedIn messages (read-only)...", expanded=True) as status:
+                    try:
+                        owner = (st.session_state.get("ds_api").display_name if st.session_state.get("ds_api") else "")
+                        result = run_reader(settings, login_only=False, since=since, on_progress=lambda m: status.write(m))
+                        st.session_state["ds_local"] = messages_dataset(result, owner)
+                        st.session_state["local_since"] = since
+                        st.session_state.pop("_ds_cache", None)
+                        status.update(label="Messages read", state="complete")
+                    except LocalReadError as exc:
+                        status.update(label="Could not read messages", state="error")
+                        st.error(str(exc))
+                        return
+            ds = active_dataset()
         try:
             for k in fields:
                 v = validate_manual_stat(manual[k])

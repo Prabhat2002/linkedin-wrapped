@@ -1,123 +1,141 @@
-# LinkedIn Recap â€” Your professional year, uncovered
+# LinkedIn Recap - Your professional year, uncovered
 
 A privacy-first Streamlit app that turns **your own** LinkedIn data into a dark-navy / SAP-blue / gold dashboard,
-a multi-page PDF and a portrait infographic: messages, posts, network, referrals, career, learning â€” plus
+a multi-page PDF and a portrait infographic: messages, posts, network, referrals, career, learning - plus
 "things you might have missed" (conversations waiting on you, follow-ups you promised).
 
 > Unofficial tool. Not affiliated with, endorsed by or sponsored by LinkedIn.
 
-## What works â€” and what honestly doesn't
+## The flow
 
-| Data source | What you get |
-|---|---|
-| **LinkedIn data export (ZIP/CSV)** â€” recommended | Everything below. Works immediately, no LinkedIn approval needed. |
-| **Sign in with LinkedIn (OIDC)** | Name + profile photo only. LinkedIn's public API does **not** expose messages, posts, analytics, connections or referrals. |
-| **Combined** | Sign in first (photo/name), then upload the export; rows are de-duplicated. |
-| **Demo** | Synthetic, clearly-labelled fictional person. |
+1. **Page 1 - LinkedIn login.** Nothing else on the front page (no demo, no ZIP).
+2. **Page 2 - what do you want to see?**
+   - Duration at the top: calendar year, custom dates, last 30 / 90 / 180 days.
+   - A prompt box ("what should the recap focus on?"). Leave it empty and the app analyses everything.
+   - **Analyse** button.
+3. **Dashboard** with all results, and a **PDF report that is ready to download** (plus an infographic PNG).
 
-Not in LinkedIn's export (so never invented): post **impressions**, followers, profile views, search appearances, and
-message **read/unread** state. You may type the first four in manually; they are labelled "manually entered, not verified".
-Sections without data show: *"Not accessible through your current LinkedIn permissions. Upload the relevant LinkedIn data export to analyse this section."*
+## Two ways to run it (and why)
 
-### Getting your export
-LinkedIn â†’ **Settings & Privacy â†’ Data privacy â†’ Get a copy of your data** â†’ pick *Want something in particular?* â†’
-tick Connections, Messages, Posts/Shares, Comments, Reactions, Positions, Skills, Certifications, Learning, Invitations â†’
-**Request archive**. You get an email with a ZIP (minutes to ~24 h). Upload the ZIP as-is.
+| Mode | How LinkedIn data is read | What you get |
+|---|---|---|
+| **Local mode (recommended)** - `run_local.ps1` | A real Chrome window opens **on your computer**. *You* log in to LinkedIn yourself; the app never sees your password. Your messages are then read read-only. | Messages, conversations, response times, referral requests, "waiting on you". |
+| **Hosted (Streamlit Cloud)** | "Sign in with LinkedIn" (OIDC) if configured, otherwise "Continue without signing in". Optional upload of your own LinkedIn data archive on page 2. | Name/photo from sign-in; everything else needs your archive (ZIP). |
+
+Why not a hosted "enter your LinkedIn password" login? It would mean a public server collecting other people's
+passwords and scraping their inboxes. That violates LinkedIn's terms, is a serious security risk, and LinkedIn blocks
+datacenter IPs anyway. So browser login only exists locally, where the browser is yours.
+
+Local mode reads **messages only**. Posts, connections, positions, skills etc. come from your LinkedIn data archive
+(page 2, "Add your LinkedIn data archive").
+
+Not available from LinkedIn at all (so never invented): post **impressions**, followers, profile views, search
+appearances, and message **read/unread** state. You may type the first four in manually; they are labelled
+"manually entered, not verified". Sections without data say so instead of guessing.
+
+### Getting the archive (optional)
+LinkedIn -> **Settings & Privacy -> Data privacy -> Get a copy of your data** -> *Want something in particular?* ->
+tick Connections, Messages, Posts/Shares, Comments, Reactions, Positions, Skills, Certifications, Learning,
+Invitations -> **Request archive**. You get an email with a ZIP (minutes to ~24 h). Upload it as-is.
 
 ## Run locally (Windows PowerShell)
 
+Local mode (Chrome login + message reading):
+
 ```powershell
 cd linkedin-wrapped
-py -3.12 -m venv .venv            # or: python -m venv .venv  (keep the venv OUTSIDE OneDrive if you can)
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml   # then edit (all values optional)
-streamlit run app.py              # http://localhost:8501
+.\run_local.ps1          # creates a venv, installs requirements, starts http://localhost:8501
 ```
 
-macOS/Linux: `python3.12 -m venv .venv && source .venv/bin/activate`, the rest is identical.
+Requirements: Python 3.12 and Google Chrome. The Chrome profile (your login) is kept in
+`~\.linkedin_recap\chrome-profile`; the sidebar button **Forget my LinkedIn login on this computer** deletes it.
+
+Plain mode (no browser login):
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml   # all values optional
+streamlit run app.py
+```
+
+Demo with synthetic data: open `http://localhost:8501/?demo=1`.
 
 Tests (synthetic data only): `pip install -r requirements-dev.txt && pytest -q`
 
-## Configuration (env vars **or** Streamlit secrets â€” never in code)
+## Configuration (env vars **or** Streamlit secrets - never in code)
 
 | Name | Required | Purpose |
 |---|---|---|
 | `GROQ_API_KEY` | optional | Enables the optional AI narrative (Groq). Without it the app uses a rule-based summary. |
 | `LLM_BASE_URL` | optional | Default `https://api.groq.com/openai/v1`; any OpenAI-compatible endpoint works. |
 | `LLM_MODEL` | optional | Default `openai/gpt-oss-120b`. |
-| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | optional | Enables "Sign in with LinkedIn". |
+| `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | optional | Enables "Sign in with LinkedIn" (hosted mode). |
 | `LINKEDIN_REDIRECT_URI` | with the two above | Must **exactly** match a redirect URL in your LinkedIn app (incl. trailing `/`). |
+| `LINKEDIN_RECAP_LOCAL` | set by `run_local.ps1` | `1` turns on local browser-login mode. |
+| `LINKEDIN_RECAP_PROFILE` | optional | Custom Chrome profile folder for local mode. |
 | `MAX_UPLOAD_MB`, `MAX_ZIP_UNCOMPRESSED_MB` | optional | Upload guards (defaults 200 / 600). |
 
 Get a Groq key at <https://console.groq.com/keys>.
 
-## LinkedIn Developer App (only if you want sign-in)
+## LinkedIn Developer App (only for hosted "Sign in with LinkedIn")
 
-1. <https://www.linkedin.com/developers/apps> â†’ **Create app** (needs a LinkedIn Company Page to associate).
-2. **Products** tab â†’ request **Sign In with LinkedIn using OpenID Connect** (self-serve, usually instant).
-3. **Auth** tab â†’ copy Client ID / Client Secret â†’ add **Authorized redirect URLs**:
-   `http://localhost:8501/` (local) and `https://<your-app>.streamlit.app/` (cloud).
+1. <https://www.linkedin.com/developers/apps> -> **Create app** (needs a LinkedIn Company Page you administer).
+2. **Products** -> request **Sign In with LinkedIn using OpenID Connect** (self-serve).
+3. **Auth** -> copy Client ID / Secret and add the redirect URLs: `http://localhost:8501/` and `https://<your-app>.streamlit.app/`.
 4. Scopes used: `openid profile email` only. The email is discarded; the access token is used once and dropped.
-5. Do **not** apply for Messaging/analytics products expecting them to unlock inbox data â€” they are restricted to approved partners.
+5. Messaging/analytics products are restricted to approved partners - they do not unlock inbox data.
 
 ## Deploy to Streamlit Community Cloud
 
-```powershell
-cd linkedin-wrapped
-git init -b main
-git add .
-git status                       # confirm: no secrets.toml, no exports, no PDFs
-git commit -m "LinkedIn Recap"
-# create an EMPTY repo on github.com (no README), then:
-git remote add origin https://github.com/<you>/linkedin-wrapped.git
-git push -u origin main
-```
-
-1. <https://share.streamlit.io> â†’ **Create app** â†’ pick the repo, branch `main`, main file `app.py`.
-2. **Advanced settings** â†’ Python **3.12** â†’ paste your secrets (same keys as `secrets.toml.example`).
-3. Deploy. Copy the final URL, add it (with trailing `/`) to the LinkedIn app's redirect URLs, and set
-   `LINKEDIN_REDIRECT_URI` to it. Reboot the app.
+1. <https://share.streamlit.io> -> **Create app** -> repo, branch `main`, main file `app.py`.
+2. **Advanced settings** -> Python **3.12** -> paste your secrets (same keys as `secrets.toml.example`).
+3. Deploy. Local-mode browser login is not available on the cloud (no Chrome window on your computer).
 
 ### Post-deployment checklist
-- [ ] Landing page loads; "Get started" is disabled until the consent box is ticked.
-- [ ] Demo mode â†’ options â†’ dashboard â†’ all tabs render; PDF and PNG download and open.
-- [ ] Upload a real export (your own) â†’ counts look plausible; referral list matches what you remember.
-- [ ] Without `GROQ_API_KEY`: rule-based summary; with it: AI toggle appears, consent boxes required, narrative flagged "AI".
-- [ ] Sign-in: complete the flow; URL has no `?code=`/`?state=` afterwards; wrong/replayed state shows an error.
-- [ ] "Delete my data now" returns to the landing page.
-- [ ] Repo contains no `secrets.toml`, exports or generated reports (`git ls-files`).
+- [ ] Page 1 loads with the sign-in / continue button (consent box ticked first).
+- [ ] `?demo=1` -> page 2 -> Analyse -> dashboard -> all tabs render; the PDF is ready to download.
+- [ ] Real archive (your own) -> counts look plausible; the referral list matches what you remember.
+- [ ] Without `GROQ_API_KEY`: rule-based summary; with it: AI toggle, consent boxes, narrative flagged "AI".
+- [ ] "Delete my data now" returns to page 1.
+- [ ] Repo contains no `secrets.toml`, archives or generated reports (`git ls-files`).
 
 ## Privacy & security design
 
-- Data lives only in the Streamlit **session** (server memory); no database, no files written. *Streamlit Community Cloud is shared
-  infrastructure â€” this app cannot promise zero retention at the platform level.* Run locally for maximum privacy.
-- No LinkedIn password/cookie is ever requested. OAuth `state` is random, single-use, expires in 10 min and is checked **before** the code is used. Tokens are never stored or logged.
+- Data lives only in the Streamlit **session** (server memory); no database. *Streamlit Community Cloud is shared
+  infrastructure - this app cannot promise zero retention at the platform level.* Run locally for maximum privacy.
+- No LinkedIn password or cookie is ever requested by the app. In local mode you type your password only into
+  LinkedIn's own page inside your own Chrome. OAuth `state` is random, single-use, expires in 10 min and is checked
+  **before** the code is used. Tokens are never stored or logged.
 - No message content, tokens or keys are logged (a redacting log filter is a second line of defence).
-- Export ZIPs are read in memory only: size/ratio limits, `.csv` members only, paths ignored. Emails in `Connections.csv` are dropped at parse time.
-- AI is opt-in. By default only aggregate fact text goes to the LLM; redacted snippets need a second consent. The LLM's output is **fact-checked**:
-  insights citing unknown facts, or containing numbers not computed from your data, are discarded.
+- Archive ZIPs are read in memory only: size/ratio limits, `.csv` members only, paths ignored. Emails are dropped at parse time.
+- AI is opt-in. By default only aggregate fact text goes to the LLM; redacted snippets need a second consent.
+  The LLM's output is **fact-checked**: insights citing unknown facts, or numbers not computed from your data, are discarded.
 - PDF/PNG hide contact names (initials) unless you opt in.
-- Scraping LinkedIn violates its User Agreement â€” this app deliberately uses only the official export and official OAuth.
+- Local mode reads your own inbox in your own browser, read-only. Automated reading may still be against LinkedIn's
+  User Agreement - use it on your own account at your own discretion.
 
 ## Project layout
 
 ```
 app.py                    entry point / stage router + OAuth callback
+run_local.ps1             one-command local mode (venv + Chrome login)
 config/settings.py        env/secrets-based settings, palette
-auth/                     linkedin_oauth.py (OIDC + single-use state), token_manager.py (ephemeral token)
+auth/                     linkedin_oauth.py (OIDC + single-use state), token_manager.py
 connectors/               linkedin_export.py, linkedin_api.py, data_normalizer.py, demo_data.py
-analysis/                 profile/content/networking/inbox/referral/career(+learning) analysis,
-                          discovery_engine.py (facts â†’ grounded narrative, "missed" items),
+local/                    linkedin_reader.py (Playwright, your own Chrome), parser.py
+analysis/                 profile/content/networking/inbox/referral/career(+learning), discovery_engine.py,
                           custom_analysis.py, llm_client.py, report_orchestrator.py
 reports/                  pdf_generator.py (ReportLab), infographic_generator.py (Pillow), imaging.py
-ui/                       landing.py, onboarding.py, dashboard.py, components.py
+ui/                       landing.py (page 1), onboarding.py (page 2), dashboard.py, local_login.py, connect.py
 utils/                    validators.py, privacy.py, charts.py, helpers.py
 tests/                    pytest suite (synthetic data only)
 ```
 
 ## Known limitations
-- Referral/â€œmissedâ€ detection is keyword-based on message text (English). Treat it as a prompt to check, not a verdict; every thread's
-  state is shown so you can verify it. "Confirmed" means the chat mentions a confirmation â€” it is not checked against any employer portal.
-- Message timestamps are as exported (UTC).
-- Streamlit's OAuth redirect starts a fresh session, so the combined flow is: sign in first, then upload your export.
+- Referral / "missed" detection is keyword-based on message text (English plus common Hinglish). Treat it as a prompt to
+  check, not a verdict; each thread's state is shown so you can verify it. "Submitted" is what *your own message* says;
+  "Confirmed" means the chat mentions a confirmation - neither is checked against any employer portal.
+- Local mode depends on LinkedIn's current page layout and may need updating when LinkedIn changes it.
+- Message timestamps from local reading are in your computer's local time; archive timestamps are UTC.

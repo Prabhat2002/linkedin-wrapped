@@ -25,6 +25,18 @@ def create_report(ds: Dataset, cfg: ReportConfig, settings: Settings, version: i
     return build_report(ds, cfg, llm=llm, version=version)
 
 
+def ensure_pdf(r: Report, ds: Dataset) -> bytes | None:
+    """Build the PDF once per report version so the download is one click."""
+    cache = st.session_state.setdefault("_artifacts", {})
+    key = ("pdf", r.version, r.config.include_names)
+    if key not in cache:
+        try:
+            cache[key] = generate_pdf(r, ds)
+        except Exception:  # noqa: BLE001 - a PDF problem must never hide the dashboard
+            return None
+    return cache[key]
+
+
 def _plot(fig) -> None:
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
@@ -319,6 +331,10 @@ def render_dashboard(ds: Dataset, settings: Settings) -> None:
                                 format_func=lambda i: f"v{reports[i].version}: {reports[i].title[:40]}")
         st.session_state["active_report"] = idx
     r = reports[idx]
+    pdf = ensure_pdf(r, ds)
+    if pdf:
+        st.download_button("Download PDF report", pdf, file_name=f"linkedin_recap_v{r.version}.pdf", mime="application/pdf",
+                           type="primary", key=f"pdf_top_{r.version}")
     show_names = st.toggle("Show contact names on this screen", value=not ds.is_demo, key="dash_names",
                            help="Turn off before screen-sharing. PDF/PNG use their own setting from the options screen.")
 
