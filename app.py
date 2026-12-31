@@ -12,8 +12,8 @@ from connectors.linkedin_api import fetch_photo, profile_to_dataset
 from ui.components import inject_css
 from ui.dashboard import create_report, render_dashboard
 from ui.landing import render_landing
-from ui.connect import render_connect
-from ui.onboarding import active_dataset, render_options
+from ui.onboarding import render_options
+from ui.session import active_dataset
 from utils.privacy import PRIVACY_NOTICE, delete_session_data, get_logger
 
 log = get_logger()
@@ -36,7 +36,7 @@ def handle_oauth_return() -> None:
     try:
         profile = handle_callback({k: v for k, v in params.items() if v}, settings)
     except OAuthError as exc:
-        ss["stage"] = "connect"
+        ss["stage"] = "landing"
         ss["flash_error"] = str(exc)
         return
     ds = profile_to_dataset(profile)
@@ -44,7 +44,7 @@ def handle_oauth_return() -> None:
     ss["ds_api"] = ds
     ss.pop("ds_demo", None)
     ss.pop("_ds_cache", None)
-    ss["stage"] = "connect"  # let the user add an export before continuing
+    ss["stage"] = "options"  # page 2: duration + what to see
 
 
 def sidebar() -> None:
@@ -76,15 +76,13 @@ if ss.get("flash_error"):
 
 stage = ss["stage"]
 if stage == "landing":
-    render_landing()
-elif stage == "connect":
-    render_connect(settings)
+    render_landing(settings)
 elif stage == "options":
     render_options(settings)
 elif stage == "analyse":
     ds = active_dataset()
     if ds is None or "report_config" not in ss:
-        ss["stage"] = "connect"
+        ss["stage"] = "landing"
         st.rerun()
     with st.spinner("Analysing your data..."):
         report = create_report(ds, ss["report_config"], settings, version=1)
@@ -95,7 +93,7 @@ elif stage == "analyse":
 elif stage == "dashboard":
     ds = active_dataset()
     if ds is None or not ss.get("reports"):
-        ss["stage"] = "connect"
+        ss["stage"] = "landing"
         st.rerun()
     render_dashboard(ds, settings)
 else:

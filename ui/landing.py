@@ -1,43 +1,75 @@
-"""Landing screen: pitch, honest capability statement, consent."""
+"""Page 1: sign in with LinkedIn."""
 from __future__ import annotations
+
+import time
+from html import escape
 
 import streamlit as st
 
-from config.settings import APP_NAME, TAGLINE
-from ui.components import card, inject_css
+from auth.linkedin_oauth import STATE_STORE, OAuthError, build_authorization_url
+from config.settings import APP_NAME, TAGLINE, Settings
+from connectors.demo_data import build_demo_dataset
+from ui.components import card
 from utils.privacy import PRIVACY_NOTICE
 
+URL_MAX_AGE = 480  # seconds; OAuth state lives 10 min server-side
 
-def render_landing() -> None:
+
+def _auth_url(settings: Settings) -> str | None:
+    """Create (and reuse) the LinkedIn authorisation URL; one state per session, refreshed when stale."""
+    url, ts = st.session_state.get("oauth_url"), st.session_state.get("oauth_url_ts", 0)
+    if url and time.time() - ts < URL_MAX_AGE:
+        return url
+    try:
+        url = build_authorization_url(settings, STATE_STORE.create())
+    except OAuthError as exc:
+        st.error(str(exc))
+        return None
+    st.session_state["oauth_url"], st.session_state["oauth_url_ts"] = url, time.time()
+    return url
+
+
+def render_landing(settings: Settings) -> None:
     st.markdown(
         f"""<div class="lw-hero"><div class="lw-eyebrow">{APP_NAME.upper()}</div>
         <div class="lw-title">{TAGLINE}</div>
-        <div class="lw-sub">Turn your LinkedIn data into a private, evidence-backed recap: messages, posts, network,
-        referrals, career moves - plus the follow-ups you might have missed.</div></div>""",
-        unsafe_allow_html=True)
+        <div class="lw-sub">Sign in with LinkedIn, tell us what you want to see, and get a private, evidence-backed recap
+        with a PDF and a shareable infographic.</div></div>""", unsafe_allow_html=True)
 
-    cols = st.columns(4)
-    items = [
-        ("Your data, your export", "Upload LinkedIn's official 'Get a copy of your data' archive. No scraping, no passwords."),
-        ("Numbers you can trust", "Every figure is computed in code. AI only phrases the story - and is fact-checked."),
-        ("Things you missed", "Conversations waiting on you and follow-ups you promised, surfaced from your own inbox."),
-        ("Shareable results", "A multi-page PDF and a portrait infographic. Contact names are hidden by default."),
-    ]
-    for c, (t, b) in zip(cols, items):
+    cols = st.columns(3)
+    for c, (t, b) in zip(cols, [
+            ("Ask in your own words", "Type what you want to see, or leave it empty for the full picture."),
+            ("Numbers you can trust", "Every figure is computed in code. AI only phrases the story and is fact-checked."),
+            ("Private by design", "Session-only, no password, no scraping. Names are hidden in shared reports.")]):
         c.markdown(card(t, b), unsafe_allow_html=True)
-
     st.write("")
-    with st.expander("What LinkedIn's official sign-in can and cannot do", expanded=False):
+
+    with st.expander("What LinkedIn sign-in shares, and privacy notice"):
         from auth.linkedin_oauth import API_LIMITATIONS
         st.markdown(API_LIMITATIONS)
-    with st.expander("Privacy notice", expanded=False):
         st.markdown(PRIVACY_NOTICE)
 
-    st.subheader("Before we start")
-    ok = st.checkbox(
-        "I will only analyse **my own** LinkedIn data, and I have read the privacy notice above. "
-        "I understand this is an unofficial tool.", key="consent_privacy")
-    if st.button("Get started", type="primary", disabled=not ok):
-        st.session_state["stage"] = "connect"
+    ok = st.checkbox("I will only analyse **my own** LinkedIn data and have read the privacy notice. "
+                     "I understand this is an unofficial tool.", key="consent_privacy")
+    if settings.oauth_configured:
+        if ok:
+            url = _auth_url(settings)
+            if url:  # target=_top so the redirect leaves any embedding frame
+                st.markdown(f'<a class="lw-btn" href="{escape(url)}" target="_top">Sign in with LinkedIn &rarr;</a>',
+                            unsafe_allow_html=True)
+        else:
+            st.button("Sign in with LinkedIn", disabled=True)
+        st.caption("You'll be sent to LinkedIn's own page. We never see your password and only receive your name and photo.")
+    else:
+        st.warning("LinkedIn sign-in is not enabled on this deployment yet (the app owner still has to add LinkedIn "
+                   "credentials).")
+        if st.button("Continue without signing in", type="primary", disabled=not ok):
+            st.session_state["stage"] = "options"
+            st.rerun()
+
+    # Developer shortcut (not advertised): ?demo=1 loads clearly-labelled synthetic data.
+    if st.query_params.get("demo") == "1" and st.button("Load demo data (synthetic)", key="load_demo"):
+        from datetime import date
+        st.session_state["ds_demo"] = build_demo_dataset(date.today())
+        st.session_state["stage"] = "options"
         st.rerun()
-    st.caption("No account needed. You can try the clearly-labelled demo with fictional data on the next screen.")
