@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-APP_NAME = "LinkedIn Wrapped"
+APP_NAME = "LinkedIn Recap"
 TAGLINE = "Your professional year, uncovered."
 OAUTH_SCOPES = ("openid", "profile", "email")  # minimal OIDC scopes
 EARLIEST_YEAR = 2003  # LinkedIn launched in 2003

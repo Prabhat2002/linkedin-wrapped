@@ -59,7 +59,7 @@ def render_infographic(report: Report, ds: Dataset, style: str = "Navy & Gold", 
         return load_font(bold, size * k)
 
     # header
-    _spaced(d, (0, 70 * k), "LINKEDIN WRAPPED", F(True, 30), s["accent"], 6 * k, center_w=W * k)
+    _spaced(d, (0, 70 * k), "LINKEDIN RECAP", F(True, 30), s["accent"], 6 * k, center_w=W * k)
     label = report.config.period.label
     f_big = F(True, 112 if len(label) <= 6 else 64)
     d.text(((W * k - d.textlength(label, font=f_big)) / 2, 120 * k), label, font=f_big, fill=s["text"])
@@ -115,7 +115,7 @@ def render_infographic(report: Report, ds: Dataset, style: str = "Navy & Gold", 
             d.text((70 * k, (y + j * 40) * k), line, font=F(False, 28), fill=s["muted"])
 
     # footer
-    foot = "DEMO DATA - fictional person" if ds.is_demo else "Made with LinkedIn Wrapped"
+    foot = "DEMO DATA - fictional person" if ds.is_demo else "Made with LinkedIn Recap"
     sub = "Unofficial - not affiliated with LinkedIn"
     ff = F(True, 26)
     d.text(((W * k - d.textlength(foot, font=ff)) / 2, (H - 110) * k), foot, font=ff, fill=s["accent"])

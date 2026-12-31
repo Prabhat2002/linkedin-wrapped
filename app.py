@@ -1,4 +1,4 @@
-"""LinkedIn Wrapped - Your professional year, uncovered.
+"""LinkedIn Recap - Your professional year, uncovered.
 
 Entry point:  streamlit run app.py
 """

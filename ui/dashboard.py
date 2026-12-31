@@ -288,7 +288,7 @@ def _tab_reports(r: Report, ds: Dataset) -> None:
             with st.spinner("Building PDF..."):
                 cache[key] = generate_pdf(r, ds)
         if key in cache:
-            st.download_button("Download PDF", cache[key], file_name=f"linkedin_wrapped_v{r.version}.pdf",
+            st.download_button("Download PDF", cache[key], file_name=f"linkedin_recap_v{r.version}.pdf",
                                mime="application/pdf", width="stretch")
     with c2:
         st.markdown("#### Infographic (PNG)")
@@ -300,7 +300,7 @@ def _tab_reports(r: Report, ds: Dataset) -> None:
                 cache[key] = render_infographic(r, ds, style, scale=2, show_name=show_name)
         if key in cache:
             st.image(cache[key], width=320)
-            st.download_button("Download PNG (2160x3840)", cache[key], file_name=f"linkedin_wrapped_v{r.version}.png",
+            st.download_button("Download PNG (2160x3840)", cache[key], file_name=f"linkedin_recap_v{r.version}.png",
                                mime="image/png", width="stretch")
 
 

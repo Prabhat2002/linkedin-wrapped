@@ -1,4 +1,4 @@
-# LinkedIn Wrapped â€” Your professional year, uncovered
+# LinkedIn Recap â€” Your professional year, uncovered
 
 A privacy-first Streamlit app that turns **your own** LinkedIn data into a dark-navy / SAP-blue / gold dashboard,
 a multi-page PDF and a portrait infographic: messages, posts, network, referrals, career, learning â€” plus
@@ -68,7 +68,7 @@ cd linkedin-wrapped
 git init -b main
 git add .
 git status                       # confirm: no secrets.toml, no exports, no PDFs
-git commit -m "LinkedIn Wrapped"
+git commit -m "LinkedIn Recap"
 # create an EMPTY repo on github.com (no README), then:
 git remote add origin https://github.com/<you>/linkedin-wrapped.git
 git push -u origin main

@@ -97,7 +97,7 @@ def _kpi_grid(kpis: list[tuple[str, str]], per_row: int = 3) -> Table | None:
 class _Doc(BaseDocTemplate):
     def __init__(self, buf, report: Report, ds: Dataset, **kw):
         super().__init__(buf, pagesize=A4, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=2.0 * cm,
-                         bottomMargin=1.8 * cm, title="LinkedIn Wrapped", author="LinkedIn Wrapped", **kw)
+                         bottomMargin=1.8 * cm, title="LinkedIn Recap", author="LinkedIn Recap", **kw)
         self.report, self.ds = report, ds
         cover = Frame(0, 0, PAGE_W, PAGE_H, id="cover", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         body = Frame(MARGIN, self.bottomMargin, CONTENT_W, PAGE_H - self.topMargin - self.bottomMargin, id="body",
@@ -117,7 +117,7 @@ class _Doc(BaseDocTemplate):
         c.setFillColor(C_GOLD)
         c.rect(MARGIN, PAGE_H - 4.2 * cm, 2.2 * cm, 3, stroke=0, fill=1)
         c.setFont("DV-B", 11)
-        c.drawString(MARGIN, PAGE_H - 3.7 * cm, "LINKEDIN WRAPPED")
+        c.drawString(MARGIN, PAGE_H - 3.7 * cm, "LINKEDIN RECAP")
         c.setFillColor(colors.white)
         c.setFont("DV-B", 38)
         c.drawString(MARGIN, PAGE_H - 7.4 * cm, r.config.period.label)
@@ -156,7 +156,7 @@ class _Doc(BaseDocTemplate):
         c.rect(0, PAGE_H - 0.9 * cm, 2.2 * cm, 0.9 * cm, stroke=0, fill=1)
         c.setFillColor(colors.white)
         c.setFont("DV-B", 8)
-        c.drawString(MARGIN, PAGE_H - 0.58 * cm, "LINKEDIN WRAPPED")
+        c.drawString(MARGIN, PAGE_H - 0.58 * cm, "LINKEDIN RECAP")
         c.setFont("DV", 8)
         c.drawRightString(PAGE_W - MARGIN, PAGE_H - 0.58 * cm, self.report.config.period.label)
         c.setFillColor(C_MUTED)

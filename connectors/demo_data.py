@@ -182,7 +182,7 @@ def build_demo_dataset(today: date | None = None, seed: int = 7) -> Dataset:
     ds = Dataset(
         profile={"first_name": "Alex", "last_name": "Morgan",
                  "headline": "Senior Software Engineer | Cloud & Data (DEMO)",
-                 "summary": "Fictional demo profile used to preview LinkedIn Wrapped.",
+                 "summary": "Fictional demo profile used to preview LinkedIn Recap.",
                  "location": "Remote", "industry": "Software"},
         manual_stats={"followers": 5230, "profile_views": 1240, "post_impressions": None,
                       "search_appearances": 310},
