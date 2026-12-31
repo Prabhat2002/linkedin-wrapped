@@ -1,4 +1,4 @@
-﻿"""Chart builders: Plotly (dashboard) and Matplotlib (PDF)."""
+"""Chart builders: Plotly (dashboard) and Matplotlib (PDF)."""
 from __future__ import annotations
 
 import io

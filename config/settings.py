@@ -77,7 +77,7 @@ def get_settings() -> Settings:
         # Groq by default; any OpenAI-compatible endpoint works.
         llm_api_key=_get("GROQ_API_KEY") or _get("LLM_API_KEY"),
         llm_base_url=_get("LLM_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/"),
-        llm_model=_get("LLM_MODEL", "llama-3.3-70b-versatile"),
+        llm_model=_get("LLM_MODEL", "openai/gpt-oss-120b"),
         llm_timeout=_int("LLM_TIMEOUT", 45),
         max_upload_mb=_int("MAX_UPLOAD_MB", 200),
         max_zip_uncompressed_mb=_int("MAX_ZIP_UNCOMPRESSED_MB", 600),

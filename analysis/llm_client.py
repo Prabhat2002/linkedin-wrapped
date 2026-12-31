@@ -53,7 +53,12 @@ class LLMClient:
             raise LLMError("The AI provider could not be reached.") from exc
         if resp.status_code != 200:
             log.warning("LLM HTTP %s", resp.status_code)
-            raise LLMError(f"The AI provider returned HTTP {resp.status_code}.")
+            detail = ""
+            try:  # provider error text describes the request, never contains our key
+                detail = str((resp.json().get("error") or {}).get("message", ""))[:160]
+            except Exception:  # noqa: BLE001
+                pass
+            raise LLMError(f"The AI provider returned HTTP {resp.status_code}" + (f": {detail}" if detail else "."))
         try:
             content = resp.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError, ValueError) as exc:

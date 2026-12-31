@@ -1,4 +1,4 @@
-﻿"""Multi-page ReportLab PDF with dynamic sections (only what is available)."""
+"""Multi-page ReportLab PDF with dynamic sections (only what is available)."""
 from __future__ import annotations
 
 import io

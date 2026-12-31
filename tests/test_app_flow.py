@@ -1,4 +1,4 @@
-﻿"""End-to-end Streamlit flow in demo mode (no network)."""
+"""End-to-end Streamlit flow in demo mode (no network)."""
 from __future__ import annotations
 
 import pytest
