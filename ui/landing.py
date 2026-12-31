@@ -34,14 +34,15 @@ def render_landing(settings: Settings) -> None:
     st.markdown(
         f"""<div class="lw-hero"><div class="lw-eyebrow">{APP_NAME.upper()}</div>
         <div class="lw-title">{TAGLINE}</div>
-        <div class="lw-sub">Sign in with LinkedIn, tell us what you want to see, and get a private, evidence-backed recap
+        <div class="lw-sub">Log in to LinkedIn, tell us what you want to see, and get a private, evidence-backed recap
         with a PDF and a shareable infographic.</div></div>""", unsafe_allow_html=True)
 
     cols = st.columns(3)
     for c, (t, b) in zip(cols, [
             ("Ask in your own words", "Type what you want to see, or leave it empty for the full picture."),
             ("Numbers you can trust", "Every figure is computed in code. AI only phrases the story and is fact-checked."),
-            ("Private by design", "Session-only, no password, no scraping. Names are hidden in shared reports.")]):
+            ("Private by design", "You log in yourself in your own Chrome. Messages are read-only and stay on your computer. "
+                                  "Names are hidden in shared reports.")]):
         c.markdown(card(t, b), unsafe_allow_html=True)
     st.write("")
 
@@ -84,7 +85,8 @@ def render_landing(settings: Settings) -> None:
         st.markdown("**Run it on your computer (Windows, needs Python 3.12 + Chrome):**")
         st.code("git clone https://github.com/Prabhat2002/linkedin-wrapped\ncd linkedin-wrapped\n.\\run_local.ps1",
                 language="powershell")
-        st.caption("Then click **Login on LinkedIn**, pick a duration, and press **Analyse**.")
+        st.caption("Or double-click **Start LinkedIn Recap.bat** inside the cloned folder. Your browser opens at "
+                   "http://localhost:8501 - there you click **Login on LinkedIn**, pick a duration and press **Analyse**.")
 
     # Developer shortcut (not advertised): ?demo=1 loads clearly-labelled synthetic data.
     if st.query_params.get("demo") == "1" and st.button("Load demo data (synthetic)", key="load_demo"):
