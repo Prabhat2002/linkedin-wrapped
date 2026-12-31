@@ -79,11 +79,12 @@ def render_landing(settings: Settings) -> None:
             st.button("Sign in with LinkedIn", disabled=True)
         st.caption("You'll be sent to LinkedIn's own page. We never see your password and only receive your name and photo.")
     else:
-        st.warning("LinkedIn sign-in is not enabled on this deployment yet (the app owner still has to add LinkedIn "
-                   "credentials).")
-        if st.button("Continue without signing in", type="primary", disabled=not ok):
-            st.session_state["stage"] = "options"
-            st.rerun()
+        st.warning("LinkedIn login opens a Chrome window, so it only works when this app runs **on your own computer**. "
+                   "This hosted copy cannot log in to LinkedIn for you.")
+        st.markdown("**Run it on your computer (Windows, needs Python 3.12 + Chrome):**")
+        st.code("git clone https://github.com/Prabhat2002/linkedin-wrapped\ncd linkedin-wrapped\n.\\run_local.ps1",
+                language="powershell")
+        st.caption("Then click **Login on LinkedIn**, pick a duration, and press **Analyse**.")
 
     # Developer shortcut (not advertised): ?demo=1 loads clearly-labelled synthetic data.
     if st.query_params.get("demo") == "1" and st.button("Load demo data (synthetic)", key="load_demo"):

@@ -15,29 +15,17 @@ a multi-page PDF and a portrait infographic: messages, posts, network, referrals
    - **Analyse** button.
 3. **Dashboard** with all results, and a **PDF report that is ready to download** (plus an infographic PNG).
 
-## Two ways to run it (and why)
+## How it works
 
-| Mode | How LinkedIn data is read | What you get |
-|---|---|---|
-| **Local mode (recommended)** - `run_local.ps1` | A real Chrome window opens **on your computer**. *You* log in to LinkedIn yourself; the app never sees your password. Your messages are then read read-only. | Messages, conversations, response times, referral requests, "waiting on you". |
-| **Hosted (Streamlit Cloud)** | "Sign in with LinkedIn" (OIDC) if configured, otherwise "Continue without signing in". Optional upload of your own LinkedIn data archive on page 2. | Name/photo from sign-in; everything else needs your archive (ZIP). |
+The app logs in to LinkedIn **in a real Chrome window on your own computer**. You type your password only into
+LinkedIn's own page - the app never sees it. After login the app reads your messages (read-only) for the duration
+you chose, and builds the dashboard and PDF. No ZIP, no demo, no uploads.
 
-Why not a hosted "enter your LinkedIn password" login? It would mean a public server collecting other people's
-passwords and scraping their inboxes. That violates LinkedIn's terms, is a serious security risk, and LinkedIn blocks
-datacenter IPs anyway. So browser login only exists locally, where the browser is yours.
+The hosted Streamlit copy cannot do this (no Chrome window on your computer, and LinkedIn blocks datacenter IPs), so
+it only shows how to run the app locally with `run_local.ps1`.
 
-Local mode reads **messages only**. Posts, connections, positions, skills etc. come from your LinkedIn data archive
-(page 2, "Add your LinkedIn data archive").
-
-Not available from LinkedIn at all (so never invented): post **impressions**, followers, profile views, search
-appearances, and message **read/unread** state. You may type the first four in manually; they are labelled
-"manually entered, not verified". Sections without data say so instead of guessing.
-
-### Getting the archive (optional)
-LinkedIn -> **Settings & Privacy -> Data privacy -> Get a copy of your data** -> *Want something in particular?* ->
-tick Connections, Messages, Posts/Shares, Comments, Reactions, Positions, Skills, Certifications, Learning,
-Invitations -> **Request archive**. You get an email with a ZIP (minutes to ~24 h). Upload it as-is.
-
+Local mode reads **messages only**. Post impressions, followers, profile views and message read/unread state are not
+available to the app, so they are never invented. Sections without data say so.
 ## Run locally (Windows PowerShell)
 
 Local mode (Chrome login + message reading):
@@ -59,8 +47,6 @@ pip install -r requirements.txt
 Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml   # all values optional
 streamlit run app.py
 ```
-
-Demo with synthetic data: open `http://localhost:8501/?demo=1`.
 
 Tests (synthetic data only): `pip install -r requirements-dev.txt && pytest -q`
 
@@ -95,8 +81,8 @@ Get a Groq key at <https://console.groq.com/keys>.
 
 ### Post-deployment checklist
 - [ ] Page 1 loads with the sign-in / continue button (consent box ticked first).
-- [ ] `?demo=1` -> page 2 -> Analyse -> dashboard -> all tabs render; the PDF is ready to download.
-- [ ] Real archive (your own) -> counts look plausible; the referral list matches what you remember.
+- [ ] Hosted page shows the run-locally instructions (no ZIP, no demo, no continue button).
+- [ ] Local run: Login on LinkedIn -> duration -> Analyse -> counts look plausible; PDF is ready to download.
 - [ ] Without `GROQ_API_KEY`: rule-based summary; with it: AI toggle, consent boxes, narrative flagged "AI".
 - [ ] "Delete my data now" returns to page 1.
 - [ ] Repo contains no `secrets.toml`, archives or generated reports (`git ls-files`).
@@ -109,7 +95,6 @@ Get a Groq key at <https://console.groq.com/keys>.
   LinkedIn's own page inside your own Chrome. OAuth `state` is random, single-use, expires in 10 min and is checked
   **before** the code is used. Tokens are never stored or logged.
 - No message content, tokens or keys are logged (a redacting log filter is a second line of defence).
-- Archive ZIPs are read in memory only: size/ratio limits, `.csv` members only, paths ignored. Emails are dropped at parse time.
 - AI is opt-in. By default only aggregate fact text goes to the LLM; redacted snippets need a second consent.
   The LLM's output is **fact-checked**: insights citing unknown facts, or numbers not computed from your data, are discarded.
 - PDF/PNG hide contact names (initials) unless you opt in.

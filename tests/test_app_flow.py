@@ -45,13 +45,11 @@ def test_landing_is_the_login_page_and_has_no_demo_or_zip():
     assert not at.get("file_uploader")  # no ZIP upload on page 1
 
 
-def test_without_oauth_user_can_continue_only_after_consent_and_needs_data():
+def test_hosted_copy_explains_it_must_run_locally_and_has_no_continue_button():
     at = _new()
-    assert _btn(at, "Continue without signing in").disabled
-    at.checkbox(key="consent_privacy").check().run()
-    _btn(at, "Continue without signing in").click().run()
-    assert at.session_state["stage"] == "options"
-    assert _btn(at, "Analyse").disabled  # nothing loaded yet
+    assert not any("continue" in b.label.lower() for b in at.button)
+    assert any("run_local.ps1" in c.value for c in at.code)
+    assert not at.get("file_uploader")
 
 
 def test_oauth_configured_landing_shows_linkedin_link_only_after_consent(monkeypatch):

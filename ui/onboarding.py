@@ -9,13 +9,11 @@ from analysis.report_orchestrator import ReportConfig
 from config.settings import Settings
 from connectors.data_normalizer import Dataset
 from ui.components import demo_banner
-from ui.connect import render_archive_uploader, unlock_panel
 from ui.local_login import LocalReadError, messages_dataset, run_reader
 from ui.session import active_dataset
 from utils.helpers import first_name
 from utils.privacy import AI_FACTS_CONSENT, AI_SNIPPET_CONSENT
-from utils.validators import (PERIOD_KINDS, PERIOD_LABELS, ValidationError, clean_instruction, resolve_period,
-                              validate_manual_stat, validate_upload_size)
+from utils.validators import PERIOD_KINDS, PERIOD_LABELS, ValidationError, clean_instruction, resolve_period
 
 PLACEHOLDER = (
     "Examples:\n- How many people asked me for referrals and which are still pending?\n"
@@ -71,27 +69,9 @@ def render_options(settings: Settings) -> None:
                                key="instruction", placeholder=PLACEHOLDER)
     st.caption("Empty = everything. Tip: put words in quotes to count how often they appear.")
 
-    # ---- 3. optional data
-    with st.expander("Add your LinkedIn data archive (needed for messages, posts & connections)"):
-        render_archive_uploader(settings)
     ds = active_dataset()
     if ds is not None and ds.is_demo:
         demo_banner()
-    if ds is not None:
-        with st.expander("What your data unlocks", expanded=not ds.has("messages")):
-            unlock_panel(ds)
-        if not ds.summary():
-            st.info("Signed-in data is limited to your name and photo. Open the archive box above to include messages, "
-                    "posts and connections - otherwise those sections will show as 'not accessible'.")
-
-    with st.expander("Add numbers LinkedIn doesn't export (optional)"):
-        st.caption("Shown as 'manually entered, not verified'.")
-        fields = {"followers": "Followers", "profile_views": "Profile views (last 90 days)",
-                  "post_impressions": "Post impressions (total)", "search_appearances": "Search appearances",
-                  "connections_count": "Connections shown on LinkedIn"}
-        cols = st.columns(3)
-        manual = {k: cols[i % 3].text_input(label, key=f"man_{k}", max_chars=14) for i, (k, label) in enumerate(fields.items())}
-        photo = st.file_uploader("Photo for the report (optional, PNG/JPG)", type=["png", "jpg", "jpeg"], key="photo_up")
 
     with st.expander("AI & sharing options"):
         llm_ok = settings.llm_configured
@@ -108,7 +88,7 @@ def render_options(settings: Settings) -> None:
 
     can_run = period is not None and _has_any_data(ds) and (not use_ai or facts_consent)
     if not _has_any_data(ds):
-        st.info("Log in with LinkedIn (page 1) or add your data archive above to continue.")
+        st.info("Log in with LinkedIn on page 1 to continue.")
     if use_ai and not facts_consent:
         st.info("Tick the first AI consent box to use AI, or untick 'Let AI write my story'.")
 
@@ -132,19 +112,6 @@ def render_options(settings: Settings) -> None:
                         st.error(str(exc))
                         return
             ds = active_dataset()
-        try:
-            for k in fields:
-                v = validate_manual_stat(manual[k])
-                if v is not None:
-                    ds.manual_stats[k] = v
-                else:
-                    ds.manual_stats.pop(k, None)
-            if photo is not None:
-                validate_upload_size(photo.size, 5)
-                ds.photo_bytes = photo.getvalue()
-        except ValidationError as exc:
-            st.error(str(exc))
-            return
         text = clean_instruction(instruction)
         st.session_state["report_config"] = ReportConfig(
             period=period, instruction=text, analyse_all=not text, categories=[],
